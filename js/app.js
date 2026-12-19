@@ -306,7 +306,6 @@
       const video = $('cutVideo');
       const bar = $('cutBar');
       let done = false;
-      cutResolve = finish;
       const finish = () => {
         if (done) return; done = true;
         clearTimeout(cutTimer); cancelAnimationFrame(cutRaf);
@@ -315,6 +314,7 @@
         cutResolve = null;
         resolve();
       };
+      cutResolve = finish;
       overlay.classList.remove('hidden', 'closing');
       $('cutCaption').innerHTML = `${PIECE_KO[type]} <b>${CUT_NAME[type] || '스톤 스매시'}</b>${color === 'b' ? ' — 흑요석의 분노' : ' — 아이보리의 심판'}`;
       const src = cutsceneSrc(type, color);
@@ -345,7 +345,7 @@
       cutRaf = requestAnimationFrame(tick);
       const onEnded = () => { video.removeEventListener('ended', onEnded); finish(); };
       video.addEventListener('ended', onEnded);
-      cutTimer = setTimeout(() => { if (video.paused) finish(); }, 2500); // if playback never starts
+      cutTimer = setTimeout(() => { if (video.paused || video.readyState === 0) finish(); }, 5200); // if playback never starts
     });
   }
   function skipCutscene() { if (cutResolve) cutResolve(); }
