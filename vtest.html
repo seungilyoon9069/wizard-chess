@@ -1,14 +1,23 @@
 <!DOCTYPE html>
 <html><body style="background:#111;color:#fff">
-<h3>video element test</h3>
-<video id="v" width="480" controls preload="auto" playsinline></video>
+<h3>video element test 2</h3>
+<video id="v1" width="380" controls muted playsinline preload="auto"></video>
+<video id="v2" width="380" controls playsinline preload="auto"></video>
 <div id="log"></div>
 <script>
-const v = document.getElementById('v');
-const log = m => { const d=document.createElement('div'); d.textContent=m; document.getElementById('log').appendChild(d); };
-['error','loadeddata','canplay','playing','stalled','suspend','emptied','abort'].forEach(ev=>v.addEventListener(ev,()=>log(ev+' ready='+v.readyState+' err='+(v.error&&v.error.code)+' net='+v.networkState)));
-v.src = 'assets/videos/pawn_white.mp4';
-v.load();
-v.play().then(()=>log('play ok')).catch(e=>log('play err '+e.name));
+const log = (id,m) => { const d=document.createElement('div'); d.textContent=id+': '+m; document.getElementById('log').appendChild(d); };
+function wire(id, v){
+  ['error','loadeddata','canplay','playing'].forEach(ev=>v.addEventListener(ev,()=>log(id, ev+' ready='+v.readyState+' err='+(v.error&&v.error.code))));
+}
+// v1: exact game sequence (no load(), currentTime first, then src, then play)
+const v1=document.getElementById('v1'); wire('v1',v1);
+try { v1.currentTime = 0; } catch(e) { log('v1','currentTime threw '+e.name); }
+v1.src = 'assets/videos/pawn_white.mp4';
+v1.play().then(()=>log('v1','play ok')).catch(e=>log('v1','play err '+e.name+' '+(e.message||'').slice(0,50)));
+// v2: src then load() then play (user gesture comes from a later click)
+const v2=document.getElementById('v2'); wire('v2',v2);
+v2.src = 'assets/videos/pawn_white.mp4';
+v2.load();
+v2.play().then(()=>log('v2','play ok')).catch(e=>log('v2','play err '+e.name+' '+(e.message||'').slice(0,50)));
 </script>
 </body></html>
