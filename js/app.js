@@ -8,7 +8,7 @@
   const TYPENAME = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
   const PIECE_KO = { k: '킹', q: '퀸', r: '룩', b: '비숍', n: '나이트', p: '폰' };
   const CUT_NAME = { pawn: '방패 돌격', rook: '성채 강타', bishop: '심판의 지팡이', knight: '스톤 스매시', queen: '여왕의 일격', king: '왕의 심판' };
-  const PIECE_H = { k: 1.0, q: 0.95, b: 0.93, r: 0.80, n: 0.90, p: 0.70 };
+  const PIECE_H = { k: 1.52, q: 1.42, b: 1.30, r: 1.10, n: 1.24, p: 0.88 };
   const DIFF_KO = { easy: '쉬움', medium: '보통', hard: '어려움' };
   const ARMY_NAME = { S: '남', W: '서', N: '북', E: '동' };
   const ARMY_COLOR = { S: '#f3ead6', W: '#9aa7d0', N: '#ffcf6a', E: '#ff6a52' };
@@ -72,6 +72,9 @@
         board.appendChild(d);
       }
     }
+    const tint = document.createElement('div');
+    tint.className = 'tint';
+    board.appendChild(tint);
   }
 
   function sqToRig(sq) { return { r: Math.floor(sq / S.n), c: sq % S.n }; }
@@ -105,6 +108,9 @@
       wrap.style.setProperty('--ph', (PIECE_H[type] * 100) + '%');
       wrap.dataset.sq = sq;
       wrap.dataset.piece = p;
+      const sh = document.createElement('span');
+      sh.className = 'pshadow';
+      wrap.appendChild(sh);
       const img = document.createElement('img');
       img.src = spriteFor(color, type);
       img.alt = (color === 'w' ? '백 ' : '흑 ') + PIECE_KO[type];
@@ -230,30 +236,39 @@
     renderSide();
   }
 
+  function tiltRev() {
+    const raw = (getComputedStyle(document.documentElement).getPropertyValue('--tilt') || '32deg').trim();
+    const deg = parseFloat(raw) || 32;
+    return `rotateX(${-deg}deg)`;
+  }
+
   /* ---------------- FLIP animation ---------------- */
   function flipAnimate(oldRects, move, isKnight) {
     // oldRects: [{sq, rect}] ; move.to / castle rook handled by caller list
     const layer = $('pieces');
     const cell = layer.getBoundingClientRect().width / S.n;
+    const rev = tiltRev();
     for (const { fromSq, toSq, knight } of animateList(move)) {
       const oldRect = oldRects[fromSq];
       const el = layer.querySelector(`.pw[data-sq="${toSq}"]`);
       if (!oldRect || !el) continue;
+      const img = el.querySelector('img');
+      if (!img) continue;
       const nr = el.getBoundingClientRect();
       const dx = oldRect.left - nr.left, dy = oldRect.top - nr.top;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
       if (knight) {
-        el.animate([
-          { transform: `translate(${dx}px, ${dy}px)` },
-          { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - cell * 0.9}px)` },
-          { transform: 'translate(0, 0)' }
-        ], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)' });
+        img.animate([
+          { transform: `translate(${dx}px, ${dy}px) ${rev}` },
+          { transform: `translate(${dx * 0.5}px, ${dy * 0.55 - cell * 0.75}px) ${rev} scale(1.08)` },
+          { transform: `translate(0, 0) ${rev}` }
+        ], { duration: 380, easing: 'cubic-bezier(.3,.6,.4,1)' });
         el.style.zIndex = 999;
       } else {
-        el.animate([
-          { transform: `translate(${dx}px, ${dy}px) scale(1.05)` },
-          { transform: 'translate(0, 0) scale(1)' }
-        ], { duration: 270, easing: 'cubic-bezier(.2,.75,.25,1)' });
+        img.animate([
+          { transform: `translate(${dx}px, ${dy}px) ${rev} scale(1.04)` },
+          { transform: `translate(0, 0) ${rev}` }
+        ], { duration: 280, easing: 'cubic-bezier(.2,.75,.25,1)' });
       }
     }
   }
@@ -326,14 +341,22 @@
       bar.style.width = '0%';
       const start = performance.now();
       let playTried = false;
+      window.__cutLog = window.__cutLog || [];
       const attempt = video.play();
+      window.__cutLog.push('play1:' + (attempt ? 'p' : 'null'));
       if (attempt && attempt.catch) {
-        attempt.catch(() => {
+        attempt.catch(err => {
+          window.__cutLog.push('play1err:' + (err && err.name) + ':' + (err && err.message || '').slice(0, 60));
           // autoplay with sound may be blocked (e.g. AI-initiated capture) -> play muted, else just resolve
           video.muted = true;
-          video.play().catch(() => finish());
+          const p2 = video.play();
+          window.__cutLog.push('play2:' + (p2 ? 'p' : 'null'));
+          if (p2 && p2.catch) p2.catch(err2 => { window.__cutLog.push('play2err:' + (err2 && err2.name)); finish(); });
         });
       }
+      video.addEventListener('error', () => { window.__cutLog.push('verr:' + (video.error && video.error.code)); finish(); });
+      video.addEventListener('loadeddata', () => window.__cutLog.push('loadeddata'));
+      video.addEventListener('playing', () => window.__cutLog.push('playing'));
       const tick = () => {
         const dur = (isFinite(video.duration) && video.duration > 0) ? video.duration : 3.0;
         const t = video.currentTime || 0;
