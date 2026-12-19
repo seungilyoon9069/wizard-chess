@@ -105,7 +105,7 @@
       if (sq === kingSq) wrap.classList.add('checked-king');
       wrap.style.setProperty('--r', r);
       wrap.style.setProperty('--c', c);
-      wrap.style.setProperty('--ph', (PIECE_H[type] * 100) + '%');
+      wrap.style.setProperty('--ph', String(Math.round(PIECE_H[type] * 100)));
       wrap.dataset.sq = sq;
       wrap.dataset.piece = p;
       const sh = document.createElement('span');
