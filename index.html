@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0907">
+<title>마법사 체스 · Wizard's Chess</title>
+<meta name="description" content="정통 체스 규칙과 2:2 팀전, 파괴 컷신이 있는 마법사 체스 게임">
+<link rel="icon" href="assets/pieces/white_knight.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="bgLayer" aria-hidden="true"></div>
+<div id="bgShade" aria-hidden="true"></div>
+<canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-ico">♜</span>
+    <span class="brand-txt">마법사 체스<small>WIZARD'S CHESS</small></span>
+  </div>
+  <div class="mode-chip" id="modeChip">1:1 마법사 체스</div>
+  <nav class="top-actions">
+    <button class="chip toggle on" id="btnCutscene" title="기물 포획 시 3초 파괴 컷신 재생">컷신 ON</button>
+    <button class="chip toggle on" id="btnSound" title="효과음 켜기/끄기">🔊 소리</button>
+    <button class="chip" id="btnRules" title="게임 규칙">규칙</button>
+    <button class="chip" id="btnNew" title="새 게임 / 모드 선택">새 게임</button>
+  </nav>
+</header>
+
+<main id="app">
+  <section class="board-col">
+    <div class="board-wrap">
+      <div class="board-frame" id="boardFrame">
+        <span class="orn orn-tl"></span><span class="orn orn-tr"></span>
+        <span class="orn orn-bl"></span><span class="orn orn-br"></span>
+        <span class="torch torch-l"></span><span class="torch torch-r"></span>
+        <div class="board" id="board" aria-label="체스판"></div>
+        <div class="hl-layer" id="hlLayer"></div>
+        <div class="pieces" id="pieces"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side-panel">
+    <div class="card turn-card" id="turnCard">
+      <div class="turn-main"><span class="turn-dot" id="turnDot"></span><span id="turnText">백의 차례</span></div>
+      <div class="turn-sub" id="turnSub">기물을 선택해 이동하세요</div>
+      <div class="army-strip hidden" id="armyStrip"></div>
+    </div>
+    <div class="card status-card" id="statusCard">
+      <div class="status-line" id="statusLine">백 기물 · 플레이어</div>
+    </div>
+    <div class="card captured-card" id="capturedCard">
+      <div class="cap-row"><span class="cap-label">잡힌 백 기물</span><span class="cap-list" id="capByBlack"></span></div>
+      <div class="cap-row"><span class="cap-label">잡힌 흑 기물</span><span class="cap-list" id="capByWhite"></span></div>
+    </div>
+    <div class="card moves-card">
+      <div class="card-head">기보</div>
+      <div class="moves-scroll" id="movesScroll"><ol id="moveList"></ol></div>
+    </div>
+    <div class="side-actions">
+      <button class="btn" id="btnUndo">↶ 무르기</button>
+      <button class="btn" id="btnMenu">☰ 모드 선택</button>
+    </div>
+  </aside>
+</main>
+
+<!-- ============ Start / Mode select ============ -->
+<div class="overlay" id="startScreen">
+  <div class="panel start-panel">
+    <div class="start-head">
+      <div class="start-crest">♜</div>
+      <h1>마법사 체스</h1>
+      <p class="start-sub">고딕 성 체스방에서 펼쳐지는 석상들의 대결 — 잡는 순간, 3초의 파괴 컷신이 터진다.</p>
+    </div>
+
+    <div class="mode-grid">
+      <section class="mode-block">
+        <h2><span>1 : 1</span> 정통 마법사 체스</h2>
+        <p class="mode-desc">정통 체스 규칙(캐슬링 · 앙파상 · 프로모션 · 체크메이트 · 3회 동형 · 50수 무승부) 그대로.</p>
+        <div class="diff-row" data-mode="ai">
+          <button class="btn mode-btn" data-mode="ai" data-diff="easy"><b>혼자 하기</b><span>AI 쉬움</span></button>
+          <button class="btn mode-btn primary" data-mode="ai" data-diff="medium"><b>혼자 하기</b><span>AI 보통</span></button>
+          <button class="btn mode-btn" data-mode="ai" data-diff="hard"><b>혼자 하기</b><span>AI 어려움</span></button>
+        </div>
+        <button class="btn mode-btn wide" data-mode="local"><b>둘이 하기</b><span>한 화면 2인 대전 · 백 vs 흑</span></button>
+      </section>
+
+      <section class="mode-block team">
+        <h2><span>2 : 2</span> 팀전 마법사 체스 <em>14×14 십자 보드</em></h2>
+        <p class="mode-desc">빛의 연합(남+북) vs 어둠의 연합(서+동). 남 → 서 → 북 → 동 순서로 진행. 상대 팀 두 진영의 킹을 모두 쓰러뜨리면 팀 승리!</p>
+        <div class="diff-row" data-mode="team1">
+          <button class="btn mode-btn primary" data-mode="team1" data-diff="easy"><b>1인 + 아군 AI</b><span>남(플레이어) · 북(아군 AI) vs 서·동 AI</span><span class="mini">난이도 쉬움</span></button>
+          <button class="btn mode-btn" data-mode="team1" data-diff="medium"><b>1인 + 아군 AI</b><span>남(플레이어) · 북(아군 AI) vs 서·동 AI</span><span class="mini">난이도 보통</span></button>
+          <button class="btn mode-btn" data-mode="team1" data-diff="hard"><b>1인 + 아군 AI</b><span>남(플레이어) · 북(아군 AI) vs 서·동 AI</span><span class="mini">난이도 어려움</span></button>
+        </div>
+        <button class="btn mode-btn wide" data-mode="team4"><b>4인 로컬 대전</b><span>한 화면에서 4명이 번갈아 플레이</span></button>
+      </section>
+    </div>
+    <div class="start-foot">컷신과 효과음은 상단 버튼으로 언제든 끄고 켤 수 있습니다.</div>
+  </div>
+</div>
+
+<!-- ============ Promotion ============ -->
+<div class="overlay hidden" id="promoModal">
+  <div class="panel promo-panel">
+    <h3 id="promoTitle">폰 승격 — 기물 선택</h3>
+    <div class="promo-options" id="promoOptions"></div>
+  </div>
+</div>
+
+<!-- ============ Result ============ -->
+<div class="overlay hidden" id="resultModal">
+  <div class="panel result-panel">
+    <div class="result-crest" id="resultCrest">♛</div>
+    <h2 id="resultTitle">체크메이트</h2>
+    <p id="resultSub"></p>
+    <div class="result-actions">
+      <button class="btn primary" id="btnRematch">같은 모드로 다시 하기</button>
+      <button class="btn" id="btnToMenu">모드 선택으로</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Rules ============ -->
+<div class="overlay hidden" id="rulesModal">
+  <div class="panel rules-panel">
+    <button class="panel-close" id="btnRulesClose">✕</button>
+    <h2>게임 규칙</h2>
+    <div class="rules-cols">
+      <section>
+        <h3>1:1 정통 마법사 체스</h3>
+        <ul>
+          <li>정통 체스 규칙 그대로: 합법 수 표시, 체크 · 체크메이트 · 스테일메이트</li>
+          <li>캐슬링(킹사이드 / 퀸사이드), 앙파상, 폰 프로모션(퀸 · 룩 · 비숍 · 나이트 선택)</li>
+          <li>3회 동형 반복 · 50수 규칙 · 기물 부족 무승부</li>
+          <li>혼자 하기(AI 쉬움/보통/어려움) 또는 한 화면 2인 대전</li>
+          <li>상대 기물을 잡는 순간 3초 파괴 컷신 → 체스판 위 대리석 파편 폭발!</li>
+        </ul>
+      </section>
+      <section>
+        <h3>2:2 팀전 마법사 체스</h3>
+        <ul>
+          <li><b>14×14 십자 보드</b> — 네 모서리 3×3은 고딕 성벽(이동 불가 칸)</li>
+          <li><b>빛의 연합</b>: 남(백 기물) + 북(금빛 오라) / <b>어둠의 연합</b>: 서(흑 기물) + 동(붉은 오라)</li>
+          <li>턴 순서: 남 → 서 → 북 → 동 (시계 방향)</li>
+          <li>각 진영은 8칸 끝줄에 룩·나이트·비숍·퀸·킹·비숍·나이트·룩, 앞줄에 폰 8개로 시작</li>
+          <li>같은 팀 기물은 공격할 수 없고, 상대 팀 기물만 포획할 수 있음</li>
+          <li>폰은 진영별 전진 방향으로 1칸(첫 수 2칸), 대각선 포획, 반대편 끝줄 도달 시 프로모션</li>
+          <li>킹이 체크메이트되거나 직접 포획되면 해당 진영은 탈락 — 남은 기물은 석화(회색 석상)</li>
+          <li><b>상대 팀 두 진영의 킹을 모두 쓰러뜨리면 팀 최종 승리!</b></li>
+          <li>2:2에는 캐슬링이 없으며, 앙파상 · 프로모션은 동일하게 적용</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Cutscene ============ -->
+<div class="cut-overlay hidden" id="cutOverlay">
+  <div class="cut-stage">
+    <video id="cutVideo" playsinline preload="auto"></video>
+    <div class="cut-letter top"></div>
+    <div class="cut-letter bottom"></div>
+    <div class="cut-caption" id="cutCaption">나이트 · 스톤 스매시</div>
+    <div class="cut-skip" id="cutSkip">탭하여 건너뛰기 <span>SKIP ⏭</span></div>
+    <div class="cut-bar-wrap"><div class="cut-bar" id="cutBar"></div></div>
+  </div>
+</div>
+
+<div class="flash" id="flash"></div>
+<div class="toast hidden" id="toast"></div>
+
+<script src="js/chess-engine.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/team-engine.js"></script>
+<script src="js/team-ai.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
