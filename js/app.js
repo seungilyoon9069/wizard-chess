@@ -331,7 +331,8 @@
       };
       cutResolve = finish;
       overlay.classList.remove('hidden', 'closing');
-      $('cutCaption').innerHTML = `${PIECE_KO[type]} <b>${CUT_NAME[type] || '스톤 스매시'}</b>${color === 'b' ? ' — 흑요석의 분노' : ' — 아이보리의 심판'}`;
+      const KO2 = { king: '킹', queen: '퀸', rook: '룩', bishop: '비숍', knight: '나이트', pawn: '폰' };
+      $('cutCaption').innerHTML = `${KO2[type]} <b>${CUT_NAME[type] || '스톤 스매시'}</b>${color === 'b' ? ' — 흑요석의 분노' : ' — 아이보리의 심판'}`;
       const src = cutsceneSrc(type, color);
       video.style.filter = (color === 'b' && src.indexOf('knight_black') < 0) ? 'brightness(.68) saturate(.6) contrast(1.1)' : '';
       video.muted = !sfx.enabled;
@@ -405,7 +406,7 @@
 
     // ① cinematic cutscene on capture
     if (move.cap && S.cutscenes) {
-      try { await playCutscene(attackerType, attackerColor); } catch (e) {}
+      try { await playCutscene(TYPENAME[attackerType], attackerColor); } catch (e) {}
     }
 
     // ② apply the move
