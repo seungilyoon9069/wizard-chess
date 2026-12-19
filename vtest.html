@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html><body style="background:#111;color:#fff">
+<h3>video element test</h3>
+<video id="v" width="480" controls preload="auto" playsinline></video>
+<div id="log"></div>
+<script>
+const v = document.getElementById('v');
+const log = m => { const d=document.createElement('div'); d.textContent=m; document.getElementById('log').appendChild(d); };
+['error','loadeddata','canplay','playing','stalled','suspend','emptied','abort'].forEach(ev=>v.addEventListener(ev,()=>log(ev+' ready='+v.readyState+' err='+(v.error&&v.error.code)+' net='+v.networkState)));
+v.src = 'assets/videos/pawn_white.mp4';
+v.load();
+v.play().then(()=>log('play ok')).catch(e=>log('play err '+e.name));
+</script>
+</body></html>
